@@ -1,0 +1,3 @@
+# Store text files with LF and check them out with LF on every OS.
+# Prettier uses LF by default (endOfLine: "lf").
+* text=auto eol=lf
