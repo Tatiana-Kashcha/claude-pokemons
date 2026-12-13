@@ -26,11 +26,11 @@ export function PokemonCard({ name, imageUrl }: PokemonListItem) {
   return (
     <Card className="h-full">
       {imageStatus === 'error' ? (
-        <div className="flex aspect-square items-center justify-center bg-slate-100 text-sm text-slate-400">
+        <div className="flex aspect-square items-center justify-center bg-slate-100 text-sm text-slate-400 dark:bg-slate-900 dark:text-slate-600">
           No image
         </div>
       ) : (
-        <div className="relative aspect-square bg-slate-100">
+        <div className="relative aspect-square bg-slate-100 dark:bg-slate-900">
           {imageStatus === 'loading' && (
             <div
               className="absolute inset-0 flex items-center justify-center"
