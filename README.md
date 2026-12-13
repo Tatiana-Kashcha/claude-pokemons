@@ -1,4 +1,5 @@
 # claude-pokemons
+
 Educational Project with Claude Code
 
 # React + TypeScript + Vite
@@ -74,4 +75,3 @@ export default defineConfig([
   },
 ])
 ```
-
