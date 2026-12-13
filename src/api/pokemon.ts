@@ -73,3 +73,57 @@ export async function fetchAllPokemon(
   const data = await fetchPokemonList(count, 0, signal)
   return data.results.map(toListItem)
 }
+
+interface PokemonDetailsResponse {
+  height: number | null
+  weight: number | null
+  base_experience: number | null
+  types: { type: NamedApiResource }[]
+  abilities: { ability: NamedApiResource; is_hidden: boolean }[]
+}
+
+export interface PokemonAbility {
+  name: string
+  hidden: boolean
+}
+
+// Optional fields are left out when the API has no value for them.
+export interface PokemonDetails {
+  heightM?: number
+  weightKg?: number
+  baseExperience?: number
+  types: string[]
+  abilities: PokemonAbility[]
+}
+
+function toNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+export async function fetchPokemonDetails(
+  id: number,
+  signal?: AbortSignal,
+): Promise<PokemonDetails> {
+  const res = await fetch(`${API_BASE}/pokemon/${id}`, { signal })
+  if (!res.ok) {
+    throw new Error(`PokeAPI request failed: ${res.status} ${res.statusText}`)
+  }
+  const data = (await res.json()) as PokemonDetailsResponse
+  const height = toNumber(data.height)
+  const weight = toNumber(data.weight)
+  return {
+    // The API gives height in decimetres and weight in hectograms.
+    heightM: height === undefined ? undefined : height / 10,
+    weightKg: weight === undefined ? undefined : weight / 10,
+    baseExperience: toNumber(data.base_experience),
+    types: (data.types ?? [])
+      .map(({ type }) => type?.name)
+      .filter((name): name is string => Boolean(name)),
+    abilities: (data.abilities ?? [])
+      .filter(({ ability }) => Boolean(ability?.name))
+      .map(({ ability, is_hidden }) => ({
+        name: ability.name,
+        hidden: is_hidden === true,
+      })),
+  }
+}

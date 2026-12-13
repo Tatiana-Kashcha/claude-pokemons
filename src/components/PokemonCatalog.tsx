@@ -3,16 +3,23 @@ import Button from '@mui/material/Button'
 import Pagination from '@mui/material/Pagination'
 import TextField from '@mui/material/TextField'
 import { useQuery } from '@tanstack/react-query'
-import type { ChangeEvent, FormEvent, ReactNode } from 'react'
+import {
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import {
   fetchAllPokemon,
   fetchPokemonPage,
   PAGE_SIZE,
+  type PokemonListItem,
   type PokemonPage,
 } from '../api/pokemon'
 import { useCatalogParams } from '../hooks/useCatalogParams'
 import { PokemonCard } from './PokemonCard'
 import { PokemonCardSkeleton } from './PokemonCardSkeleton'
+import { PokemonDetailsDialog } from './PokemonDetailsDialog'
 
 const GRID_CLASS =
   'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
@@ -22,6 +29,15 @@ export function PokemonCatalog() {
     useCatalogParams()
   const search = query.trim().toLowerCase()
   const isSearching = search !== ''
+  // `selected` stays set after closing, so the dialog keeps its content
+  // during the close animation.
+  const [selected, setSelected] = useState<PokemonListItem | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  const openDetails = (pokemon: PokemonListItem) => {
+    setSelected(pokemon)
+    setDialogOpen(true)
+  }
 
   const pageQuery = useQuery({
     queryKey: ['pokemon', 'list', page],
@@ -98,7 +114,7 @@ export function PokemonCatalog() {
       <ul className={GRID_CLASS}>
         {data.items.map((pokemon) => (
           <li key={pokemon.id}>
-            <PokemonCard {...pokemon} />
+            <PokemonCard {...pokemon} onClick={() => openDetails(pokemon)} />
           </li>
         ))}
       </ul>
@@ -134,6 +150,13 @@ export function PokemonCatalog() {
             siblingCount={1}
           />
         </div>
+      )}
+      {selected && (
+        <PokemonDetailsDialog
+          pokemon={selected}
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+        />
       )}
     </section>
   )
