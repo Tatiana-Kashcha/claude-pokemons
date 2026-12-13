@@ -1,10 +1,16 @@
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Pagination from '@mui/material/Pagination'
+import TextField from '@mui/material/TextField'
 import { useQuery } from '@tanstack/react-query'
-import type { ChangeEvent, ReactNode } from 'react'
-import { fetchPokemonPage, PAGE_SIZE } from '../api/pokemon'
-import { usePageParam } from '../hooks/usePageParam'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
+import {
+  fetchAllPokemon,
+  fetchPokemonPage,
+  PAGE_SIZE,
+  type PokemonPage,
+} from '../api/pokemon'
+import { useCatalogParams } from '../hooks/useCatalogParams'
 import { PokemonCard } from './PokemonCard'
 import { PokemonCardSkeleton } from './PokemonCardSkeleton'
 
@@ -12,12 +18,47 @@ const GRID_CLASS =
   'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
 
 export function PokemonCatalog() {
-  const [page, setPage] = usePageParam()
+  const { page, query, input, setPage, setInput, submitSearch } =
+    useCatalogParams()
+  const search = query.trim().toLowerCase()
+  const isSearching = search !== ''
 
-  const { data, isPending, isError, error, refetch } = useQuery({
+  const pageQuery = useQuery({
     queryKey: ['pokemon', 'list', page],
     queryFn: ({ signal }) => fetchPokemonPage(page, signal),
+    enabled: !isSearching,
   })
+
+  const allQuery = useQuery({
+    queryKey: ['pokemon', 'all'],
+    queryFn: ({ signal }) => fetchAllPokemon(signal),
+    enabled: isSearching,
+  })
+
+  const { isPending, isError, error, refetch } = isSearching
+    ? allQuery
+    : pageQuery
+
+  let data: PokemonPage | undefined
+  if (isSearching) {
+    if (allQuery.data) {
+      const found = allQuery.data
+        .filter((p) => p.name.includes(search))
+        .sort((a, b) => a.name.localeCompare(b.name))
+      const offset = (page - 1) * PAGE_SIZE
+      data = {
+        count: found.length,
+        items: found.slice(offset, offset + PAGE_SIZE),
+      }
+    }
+  } else {
+    data = pageQuery.data
+  }
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    submitSearch()
+  }
 
   const handlePageChange = (_event: ChangeEvent<unknown>, value: number) => {
     setPage(value)
@@ -46,7 +87,11 @@ export function PokemonCatalog() {
         Failed to load pokemon. {error.message}
       </Alert>
     )
-  } else if (data.items.length === 0) {
+  } else if (isSearching && data?.count === 0) {
+    content = (
+      <Alert severity="info">No pokemon found for "{query.trim()}".</Alert>
+    )
+  } else if (!data?.items.length) {
     content = <Alert severity="info">No pokemon on this page.</Alert>
   } else {
     content = (
@@ -66,6 +111,18 @@ export function PokemonCatalog() {
 
   return (
     <section className="flex flex-col gap-6">
+      <form role="search" className="flex gap-2" onSubmit={handleSearch}>
+        <TextField
+          type="search"
+          label="Search by name"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          fullWidth
+        />
+        <Button type="submit" variant="contained">
+          OK
+        </Button>
+      </form>
       {content}
       {pageCount > 0 && (
         <div className="flex justify-center">

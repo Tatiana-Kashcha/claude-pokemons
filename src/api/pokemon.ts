@@ -35,24 +35,41 @@ function getIdFromUrl(url: string): number {
   return Number(match[1])
 }
 
-export async function fetchPokemonPage(
-  page: number,
+function toListItem({ name, url }: NamedApiResource): PokemonListItem {
+  const id = getIdFromUrl(url)
+  return { id, name, imageUrl: `${ARTWORK_BASE}/${id}.png` }
+}
+
+async function fetchPokemonList(
+  limit: number,
+  offset: number,
   signal?: AbortSignal,
-): Promise<PokemonPage> {
-  const offset = (page - 1) * PAGE_SIZE
+): Promise<PokemonListResponse> {
   const res = await fetch(
-    `${API_BASE}/pokemon?limit=${PAGE_SIZE}&offset=${offset}`,
+    `${API_BASE}/pokemon?limit=${limit}&offset=${offset}`,
     { signal },
   )
   if (!res.ok) {
     throw new Error(`PokeAPI request failed: ${res.status} ${res.statusText}`)
   }
-  const data = (await res.json()) as PokemonListResponse
-  return {
-    count: data.count,
-    items: data.results.map(({ name, url }) => {
-      const id = getIdFromUrl(url)
-      return { id, name, imageUrl: `${ARTWORK_BASE}/${id}.png` }
-    }),
-  }
+  return (await res.json()) as PokemonListResponse
+}
+
+export async function fetchPokemonPage(
+  page: number,
+  signal?: AbortSignal,
+): Promise<PokemonPage> {
+  const offset = (page - 1) * PAGE_SIZE
+  const data = await fetchPokemonList(PAGE_SIZE, offset, signal)
+  return { count: data.count, items: data.results.map(toListItem) }
+}
+
+// PokeAPI has no partial name search, so the search filters this list
+// in the browser. The first request only reads the total count.
+export async function fetchAllPokemon(
+  signal?: AbortSignal,
+): Promise<PokemonListItem[]> {
+  const { count } = await fetchPokemonList(1, 0, signal)
+  const data = await fetchPokemonList(count, 0, signal)
+  return data.results.map(toListItem)
 }
