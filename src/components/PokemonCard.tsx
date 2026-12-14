@@ -14,7 +14,7 @@ interface PokemonCardProps extends PokemonListItem {
   onClick: () => void
 }
 
-export function PokemonCard({ name, imageUrl, onClick }: PokemonCardProps) {
+export function PokemonCard({ id, name, imageUrl, onClick }: PokemonCardProps) {
   const [imageStatus, setImageStatus] = useState<ImageStatus>('loading')
 
   // An image from the browser cache can finish loading before React
@@ -63,6 +63,12 @@ export function PokemonCard({ name, imageUrl, onClick }: PokemonCardProps) {
             className="text-center font-semibold!"
           >
             {capitalize(name)}
+          </Typography>
+          <Typography
+            variant="body2"
+            className="text-center text-slate-500 dark:text-slate-400"
+          >
+            #{id}
           </Typography>
         </CardContent>
       </CardActionArea>

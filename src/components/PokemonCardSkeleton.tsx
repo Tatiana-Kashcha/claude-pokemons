@@ -11,6 +11,7 @@ export function PokemonCardSkeleton() {
       />
       <CardContent className="py-3!">
         <Skeleton variant="text" className="mx-auto w-2/3" />
+        <Skeleton variant="text" className="mx-auto w-1/4" />
       </CardContent>
     </Card>
   )
